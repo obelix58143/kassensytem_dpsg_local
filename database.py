@@ -426,6 +426,8 @@ EINSTELLUNGEN_STANDARD = {
     "name_ausgabe": True,             # Ausgabe fragt nach dem Namen (Ranking in der Statistik)
     "kiosk_zoom": 1.0,                # Zoom des Browsers am Kassen-Rechner selbst (A−/A+)
     "kiosk_kacheln": 1.0,             # Größe der Produktkacheln an der Kasse am Kassen-Rechner selbst
+    "front_hell": False,              # Kundendisplay hell statt dunkel (Sonne, Beamer)
+    "front_ansage": False,            # Kundendisplay sagt abholbereite Nummern an (Gong + Stimme)
     # --- Bondrucker (ESC/POS) ---
     "drucker_aktiv": True,            # aus = es wird nie gedruckt
     "drucker_verbindung": "usb",      # "usb" (Gerätedatei) oder "netzwerk" (RAW, Port 9100)
@@ -723,8 +725,12 @@ def get_bestellung(id):
         if r["karte"] is not None:
             k = con.execute("SELECT beschreibung FROM KARTEN WHERE id = ?", (r["karte"],)).fetchone()
             karte = k["beschreibung"] if k else None
+        # Laufende Nummer für „Jede N-te Bestellung gewinnt": reine Pfandrückgaben zählen nicht mit
+        laufend = con.execute(
+            "SELECT COUNT(*) FROM BESTELLUNGEN WHERE nur_pfand = 0 AND id <= ?", (id,)).fetchone()[0]
         return {
             "id": r["id"],
+            "laufend": 0 if r["nur_pfand"] else laufend,
             "karte": karte,
             "nur_pfand": bool(r["nur_pfand"]),
             "produkte": [{"name": p["name"], "anzahl": p["anzahl"]} for p in produkte],

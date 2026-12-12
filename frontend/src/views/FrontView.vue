@@ -1,5 +1,7 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
+import { imVollbild, vollbildMoeglich, vollbildUmschalten as vollbild } from '../vollbild.js'
+import { ansagen, tonFreischalten, tonGesperrt, tonPruefen } from '../ansage.js'
 import { abholbereit, inZubereitung, karteById, offeneBestellungen, serverNow, state, displayProdukte } from '../store.js'
 import { euro } from '../format.js'
 
@@ -8,31 +10,33 @@ const mitPfand = computed(() => displayProdukte.value.some(p => p.pfand_cent))
 const bereitAktiv = computed(() => !!state.einstellungen.bereit_aktiv)
 // Ohne Bereit-Schritt ist alles Offene „in Zubereitung"
 const zubereitung = computed(() => (bereitAktiv.value ? inZubereitung.value : offeneBestellungen.value))
+const hell = computed(() => !!state.einstellungen.front_hell)
+const ansageAn = computed(() => bereitAktiv.value && !!state.einstellungen.front_ansage)
+
+// Neu abholbereite Nummern ansagen – was beim Öffnen schon dasteht, nicht
+let bekannt = null
+watch(() => abholbereit.value.map(b => b.id), (ids) => {
+  if (!state.loaded) return
+  if (bekannt === null) { bekannt = new Set(ids); return }
+  const neu = ids.filter(id => !bekannt.has(id))
+  bekannt = new Set(ids)
+  if (ansageAn.value) neu.forEach(ansagen)
+}, { immediate: true })
+watch(ansageAn, (an) => { if (an) tonPruefen() }, { immediate: true })
+
 const karteVon = (b) => (b.karte != null && karteById.value.get(b.karte) ? karteById.value.get(b.karte).beschreibung : null)
 
-function vollbild() {
-  const el = document.documentElement
-  const aktiv = document.fullscreenElement || document.webkitFullscreenElement
-  try {
-    if (!aktiv) {
-      const req = el.requestFullscreen || el.webkitRequestFullscreen
-      const p = req && req.call(el)
-      if (p && p.catch) p.catch(() => {})
-    } else {
-      const exit = document.exitFullscreen || document.webkitExitFullscreen
-      if (exit) exit.call(document)
-    }
-  } catch { /* Vollbild nicht erlaubt */ }
-}
 </script>
 
 <template>
-  <main class="front" @dblclick="vollbild">
+  <main class="front" :class="{ hell }" @dblclick="vollbild" @click="ansageAn && tonGesperrt && tonFreischalten()">
+    <button v-if="ansageAn && tonGesperrt" class="front-ton" @click.stop="tonFreischalten">🔊 Ton für Ansagen einschalten</button>
     <header class="front-head">
       <div class="front-brand"><span aria-hidden="true">⚜</span> {{ state.einstellungen.titel }}</div>
       <div class="row" style="gap: 14px">
         <span class="front-dot" :class="{ off: !state.connected }" :title="state.connected ? 'Live' : 'Offline'"></span>
         <span class="front-clock num">{{ uhr }}</span>
+        <button v-if="vollbildMoeglich" class="front-exit front-vb" :title="imVollbild ? 'Vollbild beenden' : 'Vollbild'" @click.stop="vollbild">{{ imVollbild ? '⤡' : '⤢' }}</button>
         <router-link to="/" class="front-exit" title="Zurück">×</router-link>
       </div>
     </header>
@@ -79,7 +83,7 @@ function vollbild() {
 </template>
 
 <style>
-/* Kundendisplay: immer dunkel, gut lesbar aus der Entfernung */
+/* Kundendisplay: dunkel (Standard) oder hell, gut lesbar aus der Entfernung */
 .front {
   --f-bg: #0f1115; --f-surface: #1a1d23; --f-text: #f4f2ee; --f-muted: #9aa0a8; --f-accent: #e0394e;
   min-height: 100vh; min-height: var(--vh100, 100vh); background: var(--f-bg); color: var(--f-text);
@@ -89,6 +93,21 @@ function vollbild() {
   font-size: 18px;
   font-size: clamp(16px, 1.4vw, 26px);
 }
+.front.hell {
+  --f-bg: #f5f3ee; --f-surface: #ffffff; --f-text: #17181c; --f-muted: #5b616b; --f-accent: #c62839;
+}
+.front.hell .front-num { border-color: rgba(0,0,0,.09); box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.front.hell .front-ready { background: rgba(31, 140, 64, .08); border-color: #1f8c40; }
+.front.hell .front-ready h1 { color: #17703a; }
+.front.hell .front-num.ready { background: #1f8c40; border-color: #1f8c40; color: #fff; }
+.front.hell .front-num.ready .k { color: #e3f6e9; }
+.front.hell .front-menu { box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.front.hell .front-menu li { border-bottom-color: rgba(0,0,0,.09); }
+.front-ton {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10;
+  font: inherit; font-weight: 700; padding: .7em 1.2em; border-radius: 999px; border: 0;
+  background: var(--f-accent); color: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.3); cursor: pointer;
+}
 .front-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5vh; }
 .front-brand { font-weight: 800; font-size: 1.3em; color: var(--f-accent); }
 .front-clock { font-size: 1.4em; font-weight: 700; }
@@ -96,6 +115,7 @@ function vollbild() {
 .front-dot.off { background: #ef5b5b; }
 .front-exit { color: var(--f-muted); text-decoration: none; font-size: 1.6em; line-height: 1; opacity: .35; }
 .front-exit:hover { opacity: 1; }
+.front-vb { background: none; border: 0; padding: 0; font: inherit; font-size: 1.3em; cursor: pointer; }
 .front-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 32px; gap: clamp(16px, 3vw, 56px); }
 @media (max-width: 800px) { .front-body { grid-template-columns: minmax(0, 1fr); } }
 .front h1 { font-size: 2em; color: var(--f-text); }

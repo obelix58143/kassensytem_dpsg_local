@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import api from '../api.js'
 import { state } from '../store.js'
+import { ansagen, tonFreischalten } from '../ansage.js'
 import { euroInput, parseEuro } from '../format.js'
 import { confirmDialog, showError, toast } from '../ui.js'
 import Icon from '../components/Icon.vue'
@@ -106,6 +107,19 @@ async function setNamen(schluessel, an) {
     const wo = schluessel === 'name_kasse' ? 'Kasse' : 'Ausgabe'
     toast(an ? `${wo} fragt nach dem Namen` : `${wo} ohne Namen`, 'ok')
   } catch (e) { showError(e) }
+}
+
+async function setFront(schluessel, an) {
+  try {
+    await api.setEinstellungen({ [schluessel]: an })
+    if (schluessel === 'front_hell') toast(an ? 'Display hell' : 'Display dunkel', 'ok')
+    else toast(an ? 'Display sagt Nummern an' : 'Ansage aus', 'ok')
+  } catch (e) { showError(e) }
+}
+
+function ansageTesten() {
+  tonFreischalten()
+  ansagen(42)
 }
 
 async function setBereit(aktiv) {
@@ -256,6 +270,23 @@ async function reset() {
       </div>
       <p class="muted" style="font-size: .9rem; margin-top: 8px">
         Für das Ranking in der Statistik (meiste Einnahmen / schnellste Bearbeitung). Steht nicht auf dem Bon.
+      </p>
+      <h3 style="margin: 20px 0 8px">Kundendisplay</h3>
+      <div class="row" style="gap: 10px 28px">
+        <label class="switch">
+          <input type="checkbox" :checked="!!state.einstellungen.front_hell" @change="setFront('front_hell', $event.target.checked)">
+          Helles Design
+        </label>
+        <label class="switch">
+          <input type="checkbox" :checked="!!state.einstellungen.front_ansage" :disabled="!state.einstellungen.bereit_aktiv"
+                 @change="setFront('front_ansage', $event.target.checked)">
+          Nummern ansagen (Gong + Stimme)
+        </label>
+        <button class="btn" @click="ansageTesten">Ansage hier testen</button>
+      </div>
+      <p class="muted" style="font-size: .9rem; margin-top: 8px">
+        Hell: besser bei Sonne oder am Beamer. Ansage: Sobald die Ausgabe „Fertig" tippt, sagt das Display die Nummer an –
+        der Ton kommt aus dem Gerät, das das Display zeigt (z.&nbsp;B. Fernseher am Pi). Braucht den Zwischenschritt „Abholbereit".
       </p>
     </section>
 

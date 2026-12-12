@@ -128,3 +128,12 @@ def test_kiosk_kacheln(api):
     assert api.put("/api/einstellungen", {"kiosk_kacheln": 1.5})[0] == 200
     assert api.state()["einstellungen"]["kiosk_kacheln"] == 1.5
     assert api.put("/api/einstellungen", {"kiosk_kacheln": 4})[0] == 400
+
+
+def test_kundendisplay_schalter(api):
+    e = api.state()["einstellungen"]
+    assert e["front_hell"] is False and e["front_ansage"] is False
+    assert api.put("/api/einstellungen", {"front_hell": True, "front_ansage": True})[0] == 200
+    e = api.state()["einstellungen"]
+    assert e["front_hell"] is True and e["front_ansage"] is True
+    assert api.put("/api/einstellungen", {"front_ansage": "ja"})[0] == 400

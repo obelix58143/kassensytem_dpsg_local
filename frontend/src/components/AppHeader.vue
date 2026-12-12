@@ -3,7 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import api from '../api.js'
 import { state, offeneBestellungen, serverNow } from '../store.js'
 import { getTheme, setTheme, toast } from '../ui.js'
-import { STUFEN, zoom, zoomSchritt, zoomSetzen } from '../zoom.js'
+import { STUFEN, istKiosk, zoom, zoomSchritt, zoomSetzen } from '../zoom.js'
+import { imVollbild, vollbildMoeglich, vollbildUmschalten } from '../vollbild.js'
 
 const links = [
   { to: '/', label: 'Start' },
@@ -77,6 +78,9 @@ function nextTheme() {
       <button class="btn btn-ghost btn-sm" :title="'Darstellung: ' + themes[theme]" @click="nextTheme">
         {{ theme === 'dark' ? '☾' : theme === 'light' ? '☀' : '◐' }} <span class="hide-sm">{{ themes[theme] }}</span>
       </button>
+      <button v-if="vollbildMoeglich && !istKiosk" class="btn btn-ghost btn-sm vollbild-knopf"
+              :title="imVollbild ? 'Vollbild beenden' : 'Vollbild'" :aria-label="imVollbild ? 'Vollbild beenden' : 'Vollbild'"
+              @click="vollbildUmschalten">{{ imVollbild ? '⤡' : '⤢' }} <span class="hide-sm">{{ imVollbild ? 'Fenster' : 'Vollbild' }}</span></button>
       <span v-if="akku" class="status akku" :class="'akku-' + akkuStufe" :title="akkuTitel" :aria-label="akkuTitel">
         <svg class="akku-icon" viewBox="0 0 26 14" aria-hidden="true">
           <rect x="1" y="1" width="21" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
@@ -122,7 +126,7 @@ function nextTheme() {
 .zoom .btn { padding: 0 8px; font-weight: 700; }
 .zoom-wert { min-width: 4.2em; font-variant-numeric: tabular-nums; color: var(--text-2); }
 /* wird es eng, reichen A− / A+ (Navigation geht vor) */
-@media (max-width: 1400px) { .zoom-wert { display: none; } }
+@media (max-width: 1400px) { .zoom-wert, .vollbild-knopf span { display: none; } }
 .status { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
 .status.is-on { color: var(--ok); background: var(--ok-soft); }
 .status.is-off { color: var(--danger); background: var(--danger-soft); }

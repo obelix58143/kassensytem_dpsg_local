@@ -287,6 +287,22 @@ def lauf(args, server):
         abgeholt_toast.locator("button", has_text="Rückgängig").click()
         status_von = lambda: next(x for x in state()["bestellungen"] if str(x["id"]) == nr)["status"]  # noqa: E731
         check("Rückgängig nach Abholen -> wieder 'bereit'", bis(lambda: status_von() == "bereit"), status_von())
+
+        print("Display: hell + Ansage")
+        front.evaluate("""() => { window.__gesagt = []; if (window.speechSynthesis) window.speechSynthesis.speak =
+            (u) => { window.__gesagt.push(u.text); setTimeout(() => u.onend && u.onend(), 10) } }""")
+        api("PUT", "/einstellungen", {"front_hell": True, "front_ansage": True})
+        check("Display wird live hell", bis(lambda: front.locator("main.front.hell").count() == 1))
+        check("Schon abholbereite Nummer wird nicht angesagt", front.evaluate("window.__gesagt.length") == 0)
+        neu = api("POST", "/bestellungen", {"produkte": [{"id": fk, "anzahl": 1}]})["id"]
+        api("PUT", f"/bestellungen/{neu}/status", {"status": "bereit"})
+        check("Neue abholbereite Nummer wird angesagt",
+              bis(lambda: any(f"Nummer {neu}" in t for t in front.evaluate("window.__gesagt")), timeout=8),
+              front.evaluate("window.__gesagt"))
+        shot(front, "display_hell")
+        api("PUT", "/einstellungen", {"front_hell": False, "front_ansage": False})
+        api("PUT", f"/bestellungen/{neu}/status", {"status": "abgeholt"})
+        check("Display wieder dunkel", bis(lambda: front.locator("main.front.hell").count() == 0))
         settings.locator("label.switch", has_text="Abholbereit").click()
         check("Modus aus: 'bereit'-Bestellung bleibt sichtbar (Badge)",
               bis(lambda: ausgabe.locator(".order .badge-ok", has_text="bereit").count() == 1),

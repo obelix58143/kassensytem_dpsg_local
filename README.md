@@ -17,16 +17,19 @@ Kasse, Ausgabe und Kundendisplay sind beliebige Geräte mit Browser im selben WL
 - **Ausgabe** – offene Bestellungen mit Wartezeit-Ampel, „Abgeholt", Rückgängig, Storno, Nachdruck;
   Übersicht „was ist noch zu machen"
 - **Optionaler Schritt „Abholbereit"** – Ausgabe tippt „Fertig", das Kundendisplay zeigt „Bitte abholen"
-- **Kundendisplay** – Vollbild-Ansicht mit Nummern und Angebot (Doppelklick = Vollbild);
+- **Kundendisplay** – Vollbild-Ansicht mit Nummern und Angebot, dunkel oder hell (Sonne, Beamer);
   einzelne Produkte lassen sich dort ausblenden und bleiben an der Kasse verkaufbar
+- **Ansage** – das Display spielt einen Gong, sobald eine Nummer abholbereit ist; mit Aufnahmen aus
+  `tools/ansage_erzeugen.py` (Piper-Stimme, offline) sagt es zusätzlich „Nummer 42, bitte abholen"
 - **Statistik** – Umsatz, Produkte, Wartezeiten, Pfand – live, als interaktive Charts; CSV-Export
 - **Ranking** – an Kasse und Ausgabe trägt man sich mit Namen ein (pro Gerät gemerkt, abschaltbar);
   die Statistik zeigt, wer am meisten eingenommen und wer am schnellsten fertig gemeldet hat
 - **Adresse auf der Startseite** – die IP des Kassen-Rechners zum Abtippen auf den Tablets
+- **Vollbild-Knopf** – in der Kopfzeile und auf dem Display, auch für Tablet-Browser ohne Vollbild im Menü
 - **Zoom** – A−/A+ in der Kopfzeile, an der Kasse zusätzlich getrennt für die Produktkacheln;
   pro Gerät gemerkt (am Kassen-Rechner selbst auf dem Server)
 - **Bondrucker** (ESC/POS) – USB oder Netzwerk, 58/80 mm, Kopf-/Fußzeile, Logo, Sprüche,
-  „jede N-te Bestellung gewinnt", alles in der Oberfläche einstellbar und abschaltbar
+  „jede N-te Bestellung gewinnt" (reine Pfandrückgaben zählen nicht mit), alles in der Oberfläche einstellbar und abschaltbar
 - **Robust** – automatische Wiederverbindung bei WLAN-Aussetzern, keine doppelten Bestellungen
   bei Timeouts, Preise werden serverseitig berechnet, jede bestätigte Buchung überlebt auch einen
   harten Absturz, automatische Sicherungen alle 5 Minuten

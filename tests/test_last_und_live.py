@@ -227,6 +227,18 @@ def test_druckereinstellungen(api, client, tmp_path, monkeypatch):
     assert b"Flammkuchen" not in data
     assert printer._printer.profile.profile_data["media"]["width"]["pixels"] == 576
 
+    # Reine Pfandrückgaben zählen nicht: Nr. 3 ist Pfand, die nächste echte Bestellung ist die 3. → kein Gewinn,
+    # die danach die 4. → Gewinn, obwohl ihre Bon-Nummer 5 ist
+    pf = api.post("/api/produkte", {"typ": "pfand", "name": "Brett zurück", "pfand_cent": 200})[1]["id"]
+    s, d = api.bestellen([(pf, 1)])
+    assert s == 201 and d["nur_pfand"] is True
+    vorher = dev.stat().st_size
+    s, d = api.bestellen([(a, 1)])
+    assert b"Gewonnen" not in dev.read_bytes()[vorher:]
+    vorher = dev.stat().st_size
+    s, d = api.bestellen([(a, 1)])
+    assert d["id"] == 5 and b"Gewonnen: Nr. 4" in dev.read_bytes()[vorher:]
+
     # Testdruck
     vorher = dev.stat().st_size
     assert api.post("/api/drucker/test")[1]["gedruckt"] is True and dev.stat().st_size > vorher

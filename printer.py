@@ -179,11 +179,13 @@ def _bon(p, cfg, bestellung):
             p.text(f"{pos['anzahl']}x {pos['name']}\n")
     if cfg["bon_sprueche"] and cfg["bon_sprueche_liste"]:
         p.text(f"\n{_spruch(cfg['bon_sprueche_liste'], bid)}\n")
+    # Gezählt werden nur echte Bestellungen – reine Pfandrückgaben haben auch eine Nummer
     n = cfg["bon_gewinn_alle"]
-    if n and bid and bid % n == 0:
+    lfd = bestellung.get("laufend", bid)
+    if n and lfd and lfd % n == 0:
         p.text("\n")
         p.set(align="center", double_height=True)
-        p.text(cfg["bon_gewinn_text"].replace("{n}", str(bid)) + "\n")
+        p.text(cfg["bon_gewinn_text"].replace("{n}", str(lfd)) + "\n")
         p.set(align="center", normal_textsize=True)
     if cfg["bon_fuss"]:
         p.text(f"\n{cfg['bon_fuss']}\n")
